@@ -8,6 +8,12 @@ export function multiYearOptionsFactory(options: Options) {
     return options.multiYear;
   }
 
+/** The years a typed date may have, both ends included. */
+export interface TypedYearRange {
+    min: number;
+    max: number;
+}
+
 export interface Options {
     multiYear: {
         yearsPerRow: number,
@@ -21,6 +27,8 @@ export interface Options {
     wrapTimer: boolean;
     /** Default of the timerInputDebounce input of owl-date-time and owl-date-time-inline */
     timerInputDebounce: number;
+    /** Default of the typedYearRange input of input[owlDateTime] */
+    typedYearRange: TypedYearRange | null;
 }
 export class DefaultOptions {
     public static create(): Options {
@@ -33,7 +41,8 @@ export class DefaultOptions {
             lazyValidation: false,
             strictFormat: false,
             wrapTimer: false,
-            timerInputDebounce: 750
+            timerInputDebounce: 750,
+            typedYearRange: null
         };
     }
 }

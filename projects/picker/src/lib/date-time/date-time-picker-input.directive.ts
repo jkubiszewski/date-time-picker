@@ -36,6 +36,8 @@ import {
 import { Subscription } from 'rxjs';
 import { SelectMode } from './date-time.class';
 import { coerceBooleanProperty } from '@angular/cdk/coercion';
+import { inject } from '@angular/core';
+import { OptionsTokens, TypedYearRange } from './options-provider';
 
 export const OWL_DATETIME_VALUE_ACCESSOR: any = {
     provide: NG_VALUE_ACCESSOR,
@@ -162,6 +164,27 @@ export class OwlDateTimeInputDirective<T>
         this._max = this.getValidDate(this.dateTimeAdapter.deserialize(value));
         this.validatorOnChange();
     }
+
+    /**
+     * The years a typed date may have, for example { min: 1000, max: 9999 }.
+     * Typed text with a year outside the range gets the owlDateTimeParse error,
+     * and the model gets null, as for text the adapter cannot parse.
+     * Dates picked in the calendar and set from code are not checked.
+     * Defaults to the typedYearRange global option (null, no check).
+     */
+    private _typedYearRange: TypedYearRange | null | undefined;
+    @Input()
+    get typedYearRange(): TypedYearRange | null {
+        return this._typedYearRange !== undefined
+            ? this._typedYearRange
+            : this.options?.typedYearRange ?? null;
+    }
+
+    set typedYearRange(value: TypedYearRange | null) {
+        this._typedYearRange = value;
+    }
+
+    private readonly options = inject(OptionsTokens.all, { optional: true });
 
     /**
      * The picker's select mode
@@ -689,6 +712,31 @@ export class OwlDateTimeInputDirective<T>
     }
 
     /**
+     * Parse the typed text with the adapter.
+     * A date with a year outside typedYearRange becomes an invalid date,
+     * so the input gets the owlDateTimeParse error and the model gets null.
+     */
+    private parseInputText(text: string | null): T | null {
+        const result = this.dateTimeAdapter.parse(
+            text,
+            this.dateTimeFormats.parseInput
+        );
+        const range = this.typedYearRange;
+        if (
+            range &&
+            result &&
+            this.dateTimeAdapter.isValid(result)
+        ) {
+            const year = this.dateTimeAdapter.getYear(result);
+            if (year < range.min || year > range.max) {
+                return this.dateTimeAdapter.invalid();
+            }
+        }
+
+        return result;
+    }
+
+    /**
      * Convert a time string to a date-time string
      * When pickerType is 'timer', the value in the picker's input is a time string.
      * The dateTimeAdapter parse fn could not parse a time string to a Date Object.
@@ -719,10 +767,7 @@ export class OwlDateTimeInputDirective<T>
             value = this.convertTimeStringToDateTimeString(value, this.value);
         }
 
-        let result = this.dateTimeAdapter.parse(
-            value,
-            this.dateTimeFormats.parseInput
-        );
+        let result = this.parseInputText(value);
         this.lastValueValid = !result || this.dateTimeAdapter.isValid(result);
         result = this.getValidDate(result);
 
@@ -756,10 +801,7 @@ export class OwlDateTimeInputDirective<T>
             );
         }
 
-        let result = this.dateTimeAdapter.parse(
-            inputValue,
-            this.dateTimeFormats.parseInput
-        );
+        let result = this.parseInputText(inputValue);
         this.lastValueValid = !result || this.dateTimeAdapter.isValid(result);
         result = this.getValidDate(result);
 
@@ -807,14 +849,8 @@ export class OwlDateTimeInputDirective<T>
             );
         }
 
-        let from = this.dateTimeAdapter.parse(
-            fromString,
-            this.dateTimeFormats.parseInput
-        );
-        let to = this.dateTimeAdapter.parse(
-            toString,
-            this.dateTimeFormats.parseInput
-        );
+        let from = this.parseInputText(fromString);
+        let to = this.parseInputText(toString);
         this.lastValueValid =
             (!from || this.dateTimeAdapter.isValid(from)) &&
             (!to || this.dateTimeAdapter.isValid(to));

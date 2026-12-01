@@ -8,11 +8,19 @@ export function multiYearOptionsFactory(options: Options) {
     return options.multiYear;
   }
 
+/** The years a typed date may have, both ends included. */
+export interface TypedYearRange {
+    min: number;
+    max: number;
+}
+
 export interface Options {
     multiYear: {
         yearsPerRow: number,
         yearRows: number
     };
+    /** Default of the typedYearRange input of input[owlDateTime] */
+    typedYearRange: TypedYearRange | null;
 }
 export class DefaultOptions {
     public static create(): Options {
@@ -21,7 +29,8 @@ export class DefaultOptions {
             multiYear: {
                 yearRows: 7,
                 yearsPerRow: 3
-            }
+            },
+            typedYearRange: null
         };
     }
 }
